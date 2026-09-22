@@ -2,6 +2,7 @@ locals {
   spacebooker_nginx_conf = templatefile("${path.module}/templates/nginx_ssl_port.conf.tpl", {
     cert_name = "spacebooker"
     port      = var.spacebooker_port
+    api_port  = var.spacebooker_api_port
     app_root  = var.spacebooker_app_root
   })
 }
@@ -11,6 +12,7 @@ resource "null_resource" "spacebooker_nginx_setup" {
     hostinger_vps.djtools,
     null_resource.nginx_setup,
     null_resource.ssl_certs,
+    null_resource.spacebooker_api_deploy,
   ]
 
   triggers = {

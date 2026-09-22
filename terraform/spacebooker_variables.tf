@@ -19,6 +19,43 @@ variable "spacebooker_app_root" {
   default     = "/var/www/spacebooker"
 }
 
+variable "spacebooker_api_port" {
+  description = "Internal, loopback-only port the spacebooker API (Node/Express) listens on; nginx proxies /api/ to it"
+  type        = number
+  default     = 4001
+}
+
+variable "spacebooker_api_root" {
+  description = "Path on the server where the spacebooker API (server.js + api/) is deployed"
+  type        = string
+  default     = "/var/www/spacebooker-api"
+}
+
+variable "spacebooker_brevo_api_key" {
+  description = "Brevo (Sendinblue) SMTP API key used by spacebooker for verification/notification emails"
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "spacebooker_brevo_user" {
+  description = "Brevo SMTP username"
+  type        = string
+  default     = ""
+}
+
+variable "spacebooker_from_email" {
+  description = "From-address for spacebooker's outgoing emails"
+  type        = string
+  default     = ""
+}
+
+variable "spacebooker_app_url" {
+  description = "Public URL spacebooker uses to build links in emails"
+  type        = string
+  default     = ""
+}
+
 variable "spacebooker_db_name" {
   description = "PostgreSQL database name for spacebooker"
   type        = string

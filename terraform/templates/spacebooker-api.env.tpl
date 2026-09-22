@@ -1,0 +1,12 @@
+NODE_ENV=production
+PGHOST=127.0.0.1
+PGPORT=5432
+PGUSER=${db_user}
+PGPASSWORD=${db_password}
+PGDATABASE=${db_name}
+API_PORT=${api_port}
+APP_URL=${app_url}
+BREVO_API_KEY=${brevo_api_key}
+BREVO_USER=${brevo_user}
+BREVO_PORT=587
+FROM_EMAIL=${from_email}
