@@ -27,7 +27,7 @@ resource "null_resource" "spacebooker_build_and_deploy" {
   }
 
   provisioner "remote-exec" {
-    inline = ["sudo mkdir -p ${var.spacebooker_app_root} && sudo chown ${var.ops_user}:${var.ops_user} ${var.spacebooker_app_root}"]
+    inline = ["sudo mkdir -p ${var.spacebooker_app_root} && sudo chown -R ${var.ops_user}:${var.ops_user} ${var.spacebooker_app_root}"]
   }
 
   # ── 2. Rsync dist/ to server ───────────────────────────────────────────────

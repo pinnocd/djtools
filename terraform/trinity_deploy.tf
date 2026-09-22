@@ -7,14 +7,7 @@ resource "null_resource" "trinity_build_and_deploy" {
   triggers = {
     vps_id = hostinger_vps.djtools.id
     src_hash = sha256(join("", [
-      filesha256("${var.trinity_src_dir}/src/App.jsx"),
-      filesha256("${var.trinity_src_dir}/src/pages/Home.jsx"),
-      filesha256("${var.trinity_src_dir}/src/pages/About.jsx"),
-      filesha256("${var.trinity_src_dir}/src/pages/Sundays.jsx"),
-      filesha256("${var.trinity_src_dir}/src/pages/Sermons.jsx"),
-      filesha256("${var.trinity_src_dir}/src/pages/Connect.jsx"),
-      filesha256("${var.trinity_src_dir}/src/pages/Youth.jsx"),
-      filesha256("${var.trinity_src_dir}/src/pages/MyTrinity.jsx"),
+      for f in sort(fileset(var.trinity_src_dir, "src/**")) : filesha256("${var.trinity_src_dir}/${f}")
     ]))
   }
 
@@ -33,7 +26,7 @@ resource "null_resource" "trinity_build_and_deploy" {
   }
 
   provisioner "remote-exec" {
-    inline = ["sudo mkdir -p ${var.trinity_app_root} && sudo chown ${var.ops_user}:${var.ops_user} ${var.trinity_app_root}"]
+    inline = ["sudo mkdir -p ${var.trinity_app_root} && sudo chown -R ${var.ops_user}:${var.ops_user} ${var.trinity_app_root}"]
   }
 
   # ── 2. Rsync dist/ to the server ────────────────────────────────────────────

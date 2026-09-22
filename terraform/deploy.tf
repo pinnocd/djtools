@@ -35,7 +35,7 @@ resource "null_resource" "app_build_and_deploy" {
   }
 
   provisioner "remote-exec" {
-    inline = ["sudo mkdir -p ${var.app_root} && sudo chown ${var.ops_user}:${var.ops_user} ${var.app_root}"]
+    inline = ["sudo mkdir -p ${var.app_root} && sudo chown -R ${var.ops_user}:${var.ops_user} ${var.app_root}"]
   }
 
   # ── 2. Rsync dist/ to the server ──────────────────────────────────────────
