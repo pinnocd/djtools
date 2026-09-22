@@ -53,6 +53,13 @@ resource "hostinger_vps" "djtools" {
   lifecycle {
     # The Hostinger API can return a stale IP and drift on ssh_key_ids after
     # initial creation — ignore both to prevent spurious plan diffs.
-    ignore_changes = [ipv4_address, ssh_key_ids]
+    # `plan` is returned by the API as a display name ("KVM 2") but configured
+    # as an ID ("hostingercouk-vps-kvm2-gbp-1m") — ignore to avoid a forced
+    # replacement from that format mismatch alone.
+    # `password` can never be read back from the API to compare against config,
+    # so ignore it too rather than force-replacing the live server on every plan.
+    # `hostname` on the live server is "pianta.1.cloud" (set outside Terraform);
+    # ignore so plans don't try to rename it back to var.hostname.
+    ignore_changes = [ipv4_address, ssh_key_ids, plan, password, hostname]
   }
 }
