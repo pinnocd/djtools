@@ -26,6 +26,8 @@ resource "null_resource" "ssl_certs" {
       "sudo chmod 600 /etc/ssl/private/djtools.key",
       "sudo openssl req -x509 -nodes -days 3650 -newkey rsa:2048 -sha256 -keyout /etc/ssl/private/spacebooker.key -out /etc/ssl/certs/spacebooker.crt -subj '/C=GB/ST=England/L=Manchester/O=Spacebooker/CN=${local.server_ip}'",
       "sudo chmod 600 /etc/ssl/private/spacebooker.key",
+      "sudo openssl req -x509 -nodes -days 3650 -newkey rsa:2048 -sha256 -keyout /etc/ssl/private/trinity.key -out /etc/ssl/certs/trinity.crt -subj '/C=GB/ST=England/L=Manchester/O=TrinityLondon/CN=${local.server_ip}'",
+      "sudo chmod 600 /etc/ssl/private/trinity.key",
       "echo 'Self-signed certs generated'",
     ]
   }

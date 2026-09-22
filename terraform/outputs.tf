@@ -25,6 +25,17 @@ output "spacebooker_db_connection_string" {
   sensitive   = true
 }
 
+output "trinity_url" {
+  description = "URL to access the Trinity London app"
+  value       = "https://${local.server_ip}:${var.trinity_port}"
+}
+
+output "trinity_db_connection_string" {
+  description = "PostgreSQL connection string for Trinity London backend"
+  value       = "postgresql://${var.trinity_db_user}:${var.trinity_db_password}@localhost:5432/${var.trinity_db_name}"
+  sensitive   = true
+}
+
 output "ssh_command" {
   description = "SSH command to log into the server"
   value       = "ssh root@${local.server_ip}"
