@@ -22,6 +22,19 @@ set_conf LIBRESPOT_NAME "${device_name}"
 set_conf LIBRESPOT_DEVICE_TYPE "avr"
 set_conf LIBRESPOT_BITRATE "320"
 
+# The packaged unit doesn't restart, and librespot exits if played to with no
+# sound card present — keep it coming back so it stays visible in Spotify.
+mkdir -p /etc/systemd/system/raspotify.service.d
+cat > /etc/systemd/system/raspotify.service.d/restart.conf <<'UNIT'
+[Unit]
+StartLimitIntervalSec=0
+
+[Service]
+Restart=always
+RestartSec=5
+UNIT
+
+systemctl daemon-reload
 systemctl enable raspotify
 systemctl restart raspotify
 sleep 2
