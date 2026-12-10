@@ -1,0 +1,9 @@
+NODE_ENV=production
+PGHOST=${db_host}
+PGPORT=5432
+PGUSER=${db_user}
+PGPASSWORD=${db_password}
+PGDATABASE=${db_name}
+API_HOST=127.0.0.1
+API_PORT=${api_port}
+ADMIN_KEY=${admin_key}

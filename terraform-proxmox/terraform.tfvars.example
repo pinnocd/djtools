@@ -1,0 +1,17 @@
+# API token for claude-deploy@pve (role TerraformDeploy on /)
+proxmox_api_token = "claude-deploy@pve!terraform=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+
+spacebooker_brevo_api_key = "xkeysib-..."
+spacebooker_brevo_user    = "xxxx@smtp-brevo.com"
+spacebooker_from_email    = "you@example.com"
+trinity_admin_key         = "change-me"
+
+# Optional overrides (see variables.tf for defaults)
+# proxmox_node = "trinityhub"
+# domain       = "lan"
+# ips = {
+#   webapps  = "192.168.0.101"
+#   postgres = "192.168.0.102"
+#   mediamtx = "192.168.0.103"
+#   adguard  = "192.168.0.104"
+# }
