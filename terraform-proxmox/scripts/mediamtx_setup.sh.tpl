@@ -81,6 +81,46 @@ echo '${tvctl_b64}' | base64 -d > /usr/local/bin/tvctl
 chmod 755 /usr/local/bin/tvctl
 install -d -m 700 /etc/tvctl
 
+# TV control page at http://<lan-ip>/tv/control/, backed by tv-control-api behind a PIN.
+mkdir -p /var/www/html/tv/control
+echo '${control_html_b64}' | base64 -d > /var/www/html/tv/control/index.html
+echo '${control_api_b64}' | base64 -d > /usr/local/bin/tv-control-api
+chmod 755 /usr/local/bin/tv-control-api
+umask 077; echo '${tv_pin}' > /etc/tvctl/pin; umask 022
+
+cat > /etc/systemd/system/tv-control.service <<'UNIT'
+[Unit]
+Description=TV control page backend
+After=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/tv-control-api
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+
+cat > /etc/nginx/sites-available/default <<'NGINX'
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    root /var/www/html;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    # Start waits up to 90 s for TVs to come online.
+    location /tv/control/api/ {
+        proxy_pass http://127.0.0.1:8090/;
+        proxy_read_timeout 180s;
+    }
+}
+NGINX
+
 cat > /etc/systemd/system/tv-keepawake.service <<'UNIT'
 [Unit]
 Description=Dismiss TV screen savers
@@ -105,8 +145,10 @@ WantedBy=timers.target
 UNIT
 
 systemctl daemon-reload
-systemctl enable mediamtx nginx sundayservice-tv tv-keepawake.timer
+systemctl enable mediamtx nginx sundayservice-tv tv-keepawake.timer tv-control
 if [ $changed = 1 ] || ! systemctl is-active --quiet mediamtx; then systemctl restart mediamtx; sleep 2; fi
 systemctl start nginx sundayservice-tv tv-keepawake.timer
-systemctl is-active mediamtx nginx sundayservice-tv
+systemctl restart tv-control
+nginx -t -q && systemctl reload nginx
+systemctl is-active mediamtx nginx sundayservice-tv tv-control
 /usr/local/bin/mediamtx --version

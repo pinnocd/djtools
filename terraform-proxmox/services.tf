@@ -1,3 +1,10 @@
+resource "random_password" "tv_pin" {
+  length  = 6
+  special = false
+  upper   = false
+  lower   = false
+}
+
 resource "random_password" "adguard_admin" {
   length  = 24
   special = false # embedded in JSON and shell
@@ -5,9 +12,12 @@ resource "random_password" "adguard_admin" {
 
 locals {
   mediamtx_setup_script = templatefile("${path.module}/scripts/mediamtx_setup.sh.tpl", {
-    version         = var.mediamtx_version
-    player_html_b64 = filebase64("${path.module}/templates/tv-player.html")
-    tvctl_b64       = filebase64("${path.module}/scripts/tvctl.py")
+    version          = var.mediamtx_version
+    player_html_b64  = filebase64("${path.module}/templates/tv-player.html")
+    tvctl_b64        = filebase64("${path.module}/scripts/tvctl.py")
+    control_html_b64 = filebase64("${path.module}/templates/tv-control.html")
+    control_api_b64  = filebase64("${path.module}/scripts/tv_control_api.py")
+    tv_pin           = random_password.tv_pin.result
   })
 
   # Every guest and app gets a <name>.<domain> record.
