@@ -1,4 +1,7 @@
 locals {
+  # Provisioners hop through the host to reach guests on the internal SDN.
+  proxmox_host = split(":", trimsuffix(trimprefix(var.proxmox_endpoint, "https://"), "/"))[0]
+
   ssh_public_key  = trimspace(file(pathexpand(var.ssh_public_key_path)))
   ssh_private_key = file(pathexpand(var.ssh_private_key_path))
 
@@ -12,9 +15,8 @@ locals {
     postgres = { vmid = 102, cores = 2, memory = 4096, disk = 40 }
   }
   containers = {
-    mediamtx  = { vmid = 103, cores = 2, memory = 1024, disk = 8 }
-    adguard   = { vmid = 104, cores = 1, memory = 512, disk = 4 }
-    thspotify = { vmid = 105, cores = 1, memory = 256, disk = 4 }
+    mediamtx = { vmid = 103, cores = 2, memory = 1024, disk = 8 }
+    adguard  = { vmid = 104, cores = 1, memory = 512, disk = 4 }
   }
 }
 
@@ -141,7 +143,7 @@ resource "proxmox_virtual_environment_vm" "vm" {
   }
 }
 
-# ── LXCs: mediamtx, adguard, thspotify ───────────────────────────────────────────────────
+# ── LXCs: mediamtx, adguard ───────────────────────────────────────────────────
 
 resource "proxmox_virtual_environment_container" "ct" {
   for_each = local.containers

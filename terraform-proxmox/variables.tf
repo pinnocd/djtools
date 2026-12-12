@@ -54,18 +54,17 @@ variable "ips" {
   description = "Static internal IPv4 address per guest"
   type        = map(string)
   default = {
-    webapps   = "10.10.10.101"
-    postgres  = "10.10.10.102"
-    mediamtx  = "10.10.10.103"
-    adguard   = "10.10.10.104"
-    thspotify = "10.10.10.105"
+    webapps  = "10.10.10.101"
+    postgres = "10.10.10.102"
+    mediamtx = "10.10.10.103"
+    adguard  = "10.10.10.104"
   }
 }
 
 variable "public_guests" {
   description = "Guests that also get a DHCP NIC on the host's LAN bridge for outside access"
   type        = set(string)
-  default     = ["webapps", "mediamtx", "thspotify"] # thspotify: Spotify Connect discovery is mDNS on the LAN
+  default     = ["webapps", "mediamtx"]
 }
 
 variable "public_dns" {
