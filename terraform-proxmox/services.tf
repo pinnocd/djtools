@@ -5,7 +5,9 @@ resource "random_password" "adguard_admin" {
 
 locals {
   mediamtx_setup_script = templatefile("${path.module}/scripts/mediamtx_setup.sh.tpl", {
-    version = var.mediamtx_version
+    version         = var.mediamtx_version
+    player_html_b64 = filebase64("${path.module}/templates/tv-player.html")
+    tvctl_b64       = filebase64("${path.module}/scripts/tvctl.py")
   })
 
   # Every guest and app gets a <name>.<domain> record.
@@ -36,7 +38,11 @@ resource "null_resource" "mediamtx_setup" {
     user        = "root"
     private_key = local.ssh_private_key
     host        = var.ips.mediamtx
-    timeout     = "5m"
+    # Hop via the host so provisioning needs no laptop route to the internal SDN.
+    bastion_host        = local.proxmox_host
+    bastion_user        = "root"
+    bastion_private_key = local.ssh_private_key
+    timeout             = "5m"
   }
 
   provisioner "file" {
@@ -60,7 +66,11 @@ resource "null_resource" "adguard_setup" {
     user        = "root"
     private_key = local.ssh_private_key
     host        = var.ips.adguard
-    timeout     = "5m"
+    # Hop via the host so provisioning needs no laptop route to the internal SDN.
+    bastion_host        = local.proxmox_host
+    bastion_user        = "root"
+    bastion_private_key = local.ssh_private_key
+    timeout             = "5m"
   }
 
   # /root, not /tmp — the script embeds the admin password.

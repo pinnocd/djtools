@@ -81,7 +81,11 @@ resource "null_resource" "webapps_base" {
     user        = var.ops_user
     private_key = local.ssh_private_key
     host        = var.ips.webapps
-    timeout     = "10m"
+    # Hop via the host so provisioning needs no laptop route to the internal SDN.
+    bastion_host        = local.proxmox_host
+    bastion_user        = "root"
+    bastion_private_key = local.ssh_private_key
+    timeout             = "10m"
   }
 
   provisioner "file" {
@@ -117,7 +121,11 @@ resource "null_resource" "app_nginx" {
     user        = var.ops_user
     private_key = local.ssh_private_key
     host        = var.ips.webapps
-    timeout     = "5m"
+    # Hop via the host so provisioning needs no laptop route to the internal SDN.
+    bastion_host        = local.proxmox_host
+    bastion_user        = "root"
+    bastion_private_key = local.ssh_private_key
+    timeout             = "5m"
   }
 
   provisioner "file" {
@@ -164,7 +172,11 @@ resource "null_resource" "app_frontend" {
     user        = var.ops_user
     private_key = local.ssh_private_key
     host        = var.ips.webapps
-    timeout     = "5m"
+    # Hop via the host so provisioning needs no laptop route to the internal SDN.
+    bastion_host        = local.proxmox_host
+    bastion_user        = "root"
+    bastion_private_key = local.ssh_private_key
+    timeout             = "5m"
   }
 
   provisioner "remote-exec" {
@@ -214,7 +226,11 @@ resource "null_resource" "app_api" {
     user        = var.ops_user
     private_key = local.ssh_private_key
     host        = var.ips.webapps
-    timeout     = "10m"
+    # Hop via the host so provisioning needs no laptop route to the internal SDN.
+    bastion_host        = local.proxmox_host
+    bastion_user        = "root"
+    bastion_private_key = local.ssh_private_key
+    timeout             = "10m"
   }
 
   provisioner "remote-exec" {

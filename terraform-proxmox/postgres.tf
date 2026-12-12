@@ -33,7 +33,11 @@ resource "null_resource" "postgres_setup" {
     user        = var.ops_user
     private_key = local.ssh_private_key
     host        = var.ips.postgres
-    timeout     = "10m"
+    # Hop via the host so provisioning needs no laptop route to the internal SDN.
+    bastion_host        = local.proxmox_host
+    bastion_user        = "root"
+    bastion_private_key = local.ssh_private_key
+    timeout             = "10m"
   }
 
   # Home dir (not /tmp) — the script embeds DB passwords.
@@ -66,7 +70,11 @@ resource "null_resource" "trinity_schema" {
     user        = var.ops_user
     private_key = local.ssh_private_key
     host        = var.ips.postgres
-    timeout     = "5m"
+    # Hop via the host so provisioning needs no laptop route to the internal SDN.
+    bastion_host        = local.proxmox_host
+    bastion_user        = "root"
+    bastion_private_key = local.ssh_private_key
+    timeout             = "5m"
   }
 
   provisioner "file" {

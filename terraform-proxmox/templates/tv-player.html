@@ -1,0 +1,48 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>TV player</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; cursor: none; }
+  video { width: 100vw; height: 100vh; object-fit: contain; background: #000; }
+  #msg { position: fixed; bottom: 4vh; width: 100%; text-align: center; color: #888;
+         font: 3vh sans-serif; pointer-events: none; }
+</style>
+</head>
+<body>
+<video id="video" autoplay muted playsinline></video>
+<div id="msg">Connecting…</div>
+<script>
+  // Plays a mediamtx path over WebRTC: /tv/?s=<path>. Browsers only allow
+  // fullscreen and unmuting after user input, so the first remote key press
+  // (real or sent by the TV control script) does both.
+  const stream = new URLSearchParams(location.search).get("s") || "sundayservice-tv";
+  const base = `http://${location.hostname}:8889/${stream}/`;
+  const video = document.getElementById("video");
+  const msg = document.getElementById("msg");
+
+  function goFull() {
+    video.muted = false;
+    video.play().catch(() => {});
+    const el = document.documentElement;
+    if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+  }
+  ["keydown", "click", "pointerdown"].forEach((e) => window.addEventListener(e, goFull));
+
+  function start() {
+    new MediaMTXWebRTCReader({
+      url: base + "whep",
+      onError: (err) => { msg.textContent = "Waiting for stream…"; msg.style.display = ""; },
+      onTrack: (evt) => { video.srcObject = evt.streams[0]; msg.style.display = "none"; },
+    });
+  }
+  const s = document.createElement("script");
+  s.src = base + "reader.js";
+  s.onload = start;
+  s.onerror = () => setTimeout(() => location.reload(), 5000);
+  document.head.appendChild(s);
+</script>
+</body>
+</html>

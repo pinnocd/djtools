@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Control the venue's LG webOS TVs over the network.
+
+    tvctl show [stream]   open the full-screen player for a mediamtx path (default sundayservice-tv)
+    tvctl url <url>       open any URL in the TV browser
+    tvctl on              wake the TVs (needs "Turn on via Wi-Fi" enabled on each TV)
+    tvctl off             put the TVs in standby
+    tvctl toast <text>    show a message on each TV
+    tvctl status          show which app each TV is running
+
+Add --tv "TV 2" (repeatable) to act on specific TVs only. TVs and their pairing
+keys live in /etc/tvctl/tvs.json: {"TV 1": {"ip": ..., "mac": ..., "key": ...}}.
+"""
+import argparse
+import asyncio
+import json
+import socket
+import ssl
+import sys
+
+import websockets
+
+CONFIG = "/etc/tvctl/tvs.json"
+PLAYER = "http://{host}/tv/?s={stream}"
+
+# Unsigned manifest: the TVs reject the signed one open-source clients share
+# ("blacklisted certificate"), but accept these permissions after a one-time prompt.
+PERMISSIONS = [
+    "LAUNCH", "LAUNCH_WEBAPP", "APP_TO_APP", "CLOSE", "TEST_OPEN", "TEST_PROTECTED",
+    "CONTROL_AUDIO", "CONTROL_DISPLAY", "CONTROL_INPUT_JOYSTICK",
+    "CONTROL_INPUT_MEDIA_RECORDING", "CONTROL_INPUT_MEDIA_PLAYBACK", "CONTROL_INPUT_TV",
+    "CONTROL_POWER", "CONTROL_TV_SCREEN", "READ_APP_STATUS", "READ_CURRENT_CHANNEL",
+    "READ_INPUT_DEVICE_LIST", "READ_NETWORK_STATE", "READ_RUNNING_APPS",
+    "READ_TV_CHANNEL_LIST", "WRITE_NOTIFICATION_TOAST", "READ_POWER_STATE",
+    "READ_COUNTRY_INFO", "CONTROL_INPUT_TEXT", "CONTROL_MOUSE_AND_KEYBOARD",
+    "READ_INSTALLED_APPS", "READ_SETTINGS",
+]
+
+
+def tls():
+    # The TVs use self-signed certificates.
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    return ctx
+
+
+class TV:
+    def __init__(self, name, ip, key):
+        self.name, self.ip, self.key = name, ip, key
+        self.ws = None
+        self.n = 0
+
+    async def __aenter__(self):
+        self.ws = await websockets.connect(f"wss://{self.ip}:3001", ssl=tls(), open_timeout=20)
+        await self.ws.send(json.dumps({"type": "register", "id": "reg", "payload": {
+            "client-key": self.key, "pairingType": "PROMPT",
+            "manifest": {"manifestVersion": 1, "appVersion": "1.1", "permissions": PERMISSIONS}}}))
+        while True:
+            msg = json.loads(await asyncio.wait_for(self.ws.recv(), 15))
+            if msg.get("type") == "registered":
+                return self
+            if msg.get("type") == "error":
+                raise RuntimeError(msg.get("error"))
+
+    async def __aexit__(self, *exc):
+        await self.ws.close()
+
+    async def request(self, uri, payload=None):
+        self.n += 1
+        rid = f"r{self.n}"
+        await self.ws.send(json.dumps({"type": "request", "id": rid, "uri": uri, "payload": payload or {}}))
+        while True:
+            msg = json.loads(await asyncio.wait_for(self.ws.recv(), 10))
+            if msg.get("id") == rid:
+                if msg.get("type") == "error":
+                    raise RuntimeError(msg.get("error"))
+                return msg.get("payload", {})
+
+    async def press(self, button):
+        path = (await self.request("ssap://com.webos.service.networkinput/getPointerInputSocket"))["socketPath"]
+        async with websockets.connect(path, ssl=tls(), open_timeout=10) as pointer:
+            await pointer.send(f"type:button\nname:{button}\n\n")
+            await asyncio.sleep(0.5)
+
+
+async def run(tv, args):
+    async with TV(tv["name"], tv["ip"], tv["key"]) as t:
+        if args.cmd == "show":
+            await t.request("ssap://system.launcher/open",
+                            {"target": PLAYER.format(host=args.host, stream=args.stream)})
+            # Fullscreen and unmuting need user input; a remote OK press counts.
+            await asyncio.sleep(8)
+            await t.press("ENTER")
+            return "showing " + args.stream
+        if args.cmd == "url":
+            await t.request("ssap://system.launcher/open", {"target": args.url})
+            return "opened " + args.url
+        if args.cmd == "off":
+            await t.request("ssap://system/turnOff")
+            return "standby"
+        if args.cmd == "toast":
+            await t.request("ssap://system.notifications/createToast", {"message": args.text})
+            return "toast shown"
+        if args.cmd == "status":
+            app = await t.request("ssap://com.webos.applicationManager/getForegroundAppInfo")
+            return app.get("appId") or "(nothing)"
+
+
+def wake(tvs):
+    sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+    for tv in tvs:
+        packet = b"\xff" * 6 + bytes.fromhex(tv["mac"].replace(":", "")) * 16
+        for _ in range(3):
+            sock.sendto(packet, ("255.255.255.255", 9))
+        print(f"{tv['name']}: wake packet sent")
+
+
+async def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--tv", action="append", help="only these TVs, e.g. --tv 'TV 2'")
+    p.add_argument("--host", default=None, help="player host (default: this machine's LAN IP)")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("show").add_argument("stream", nargs="?", default="sundayservice-tv")
+    sub.add_parser("url").add_argument("url")
+    sub.add_parser("on")
+    sub.add_parser("off")
+    sub.add_parser("toast").add_argument("text")
+    sub.add_parser("status")
+    args = p.parse_args()
+
+    with open(CONFIG) as f:
+        tvs = [dict(name=name, **tv) for name, tv in json.load(f).items()]
+    if args.tv:
+        tvs = [tv for tv in tvs if tv["name"] in args.tv]
+    if not tvs:
+        sys.exit("no matching TVs")
+
+    if args.cmd == "on":
+        wake(tvs)
+        return
+    if args.host is None:
+        # The LAN address the TVs can reach us on.
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect((tvs[0]["ip"], 9))
+        args.host = s.getsockname()[0]
+
+    async def one(tv):
+        try:
+            return tv["name"], await run(tv, args)
+        except Exception as e:
+            return tv["name"], f"FAILED: {type(e).__name__} {e}"
+
+    for name, result in await asyncio.gather(*(one(tv) for tv in tvs)):
+        print(f"{name}: {result}")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -55,7 +55,11 @@ resource "null_resource" "thspotify_setup" {
     user        = "root"
     private_key = local.ssh_private_key
     host        = var.ips.thspotify
-    timeout     = "5m"
+    # Hop via the host so provisioning needs no laptop route to the internal SDN.
+    bastion_host        = local.proxmox_host
+    bastion_user        = "root"
+    bastion_private_key = local.ssh_private_key
+    timeout             = "5m"
   }
 
   provisioner "file" {
