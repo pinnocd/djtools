@@ -89,16 +89,16 @@ ConditionPathExists=/etc/tvctl/tvs.json
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/tvctl keepawake
-TimeoutStartSec=50
+TimeoutStartSec=14
 UNIT
 cat > /etc/systemd/system/tv-keepawake.timer <<'UNIT'
 [Unit]
-Description=Check the TVs for screen savers every minute
+Description=Check the TVs for screen savers every 15 seconds
 
 [Timer]
 OnBootSec=2min
-OnUnitActiveSec=1min
-AccuracySec=5s
+OnUnitActiveSec=15s
+AccuracySec=1s
 
 [Install]
 WantedBy=timers.target

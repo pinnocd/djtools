@@ -7,7 +7,7 @@
     tvctl off             put the TVs in standby
     tvctl toast <text>    show a message on each TV
     tvctl status          show which app each TV is running
-    tvctl keepawake       dismiss screen savers / blanked screens (run every minute by a timer)
+    tvctl keepawake       dismiss screen savers / blanked screens (run every 15 seconds by a timer)
 
 Add --tv "TV 2" (repeatable) to act on specific TVs only. TVs and their pairing
 keys live in /etc/tvctl/tvs.json: {"TV 1": {"ip": ..., "mac": ..., "key": ...}}.
