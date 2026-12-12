@@ -7,6 +7,7 @@
     tvctl off             put the TVs in standby
     tvctl toast <text>    show a message on each TV
     tvctl status          show which app each TV is running
+    tvctl keepawake       dismiss screen savers / blanked screens (run every minute by a timer)
 
 Add --tv "TV 2" (repeatable) to act on specific TVs only. TVs and their pairing
 keys live in /etc/tvctl/tvs.json: {"TV 1": {"ip": ..., "mac": ..., "key": ...}}.
@@ -104,7 +105,19 @@ async def run(tv, args):
             return "toast shown"
         if args.cmd == "status":
             app = await t.request("ssap://com.webos.applicationManager/getForegroundAppInfo")
-            return app.get("appId") or "(nothing)"
+            power = await t.request("ssap://com.webos.service.tvpower/power/getPowerState")
+            return f"{app.get('appId') or '(nothing)'}, {power.get('state')}"
+        if args.cmd == "keepawake":
+            # The TVs count a playing browser video as idle and drop into a clock
+            # screen saver ("press any button except power"); OK dismisses it.
+            state = (await t.request("ssap://com.webos.service.tvpower/power/getPowerState")).get("state")
+            if state == "Screen Off":
+                await t.request("ssap://com.webos.service.tvpower/power/turnOnScreen", {"standbyMode": "active"})
+                return "screen was off, turned on"
+            if state == "Screen Saver":
+                await t.press("ENTER")
+                return "screen saver dismissed"
+            return None
 
 
 def wake(tvs):
@@ -128,6 +141,7 @@ async def main():
     sub.add_parser("off")
     sub.add_parser("toast").add_argument("text")
     sub.add_parser("status")
+    sub.add_parser("keepawake")
     args = p.parse_args()
 
     with open(CONFIG) as f:
@@ -153,7 +167,8 @@ async def main():
             return tv["name"], f"FAILED: {type(e).__name__} {e}"
 
     for name, result in await asyncio.gather(*(one(tv) for tv in tvs)):
-        print(f"{name}: {result}")
+        if result is not None:  # keepawake stays quiet when nothing needed doing
+            print(f"{name}: {result}")
 
 
 if __name__ == "__main__":

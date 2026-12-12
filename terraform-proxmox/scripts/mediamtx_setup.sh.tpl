@@ -81,9 +81,32 @@ echo '${tvctl_b64}' | base64 -d > /usr/local/bin/tvctl
 chmod 755 /usr/local/bin/tvctl
 install -d -m 700 /etc/tvctl
 
+cat > /etc/systemd/system/tv-keepawake.service <<'UNIT'
+[Unit]
+Description=Dismiss TV screen savers
+ConditionPathExists=/etc/tvctl/tvs.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/tvctl keepawake
+TimeoutStartSec=50
+UNIT
+cat > /etc/systemd/system/tv-keepawake.timer <<'UNIT'
+[Unit]
+Description=Check the TVs for screen savers every minute
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
+UNIT
+
 systemctl daemon-reload
-systemctl enable mediamtx nginx sundayservice-tv
+systemctl enable mediamtx nginx sundayservice-tv tv-keepawake.timer
 if [ $changed = 1 ] || ! systemctl is-active --quiet mediamtx; then systemctl restart mediamtx; sleep 2; fi
-systemctl start nginx sundayservice-tv
+systemctl start nginx sundayservice-tv tv-keepawake.timer
 systemctl is-active mediamtx nginx sundayservice-tv
 /usr/local/bin/mediamtx --version
