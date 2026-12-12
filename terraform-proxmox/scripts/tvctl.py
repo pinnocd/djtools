@@ -100,9 +100,16 @@ async def run(tv, args):
             await t.press("ENTER")
             return "showing " + args.stream
         if args.cmd == "start":
-            await t.request("ssap://system.launcher/open",
-                            {"target": STREAM_PAGE.format(host=args.host, stream=args.stream)})
-            return "on, showing " + args.stream
+            # A TV that has only just woken can still switch to live TV or its
+            # home screen after we open the browser, so check it stayed in front.
+            for _ in range(4):
+                await t.request("ssap://system.launcher/open",
+                                {"target": STREAM_PAGE.format(host=args.host, stream=args.stream)})
+                await asyncio.sleep(6)
+                app = await t.request("ssap://com.webos.applicationManager/getForegroundAppInfo")
+                if app.get("appId") == "com.webos.app.browser":
+                    return "on, showing " + args.stream
+            return "FAILED: on, but the browser keeps getting replaced - press Reload"
         if args.cmd == "url":
             await t.request("ssap://system.launcher/open", {"target": args.url})
             return "opened " + args.url
@@ -129,11 +136,16 @@ async def run(tv, args):
             return None
 
 
-async def online(ip, timeout):
-    """Wait until a TV's control port answers."""
+async def online(ip, timeout, rewake=None):
+    """Wait until a TV's control port answers, calling rewake() every 10 s."""
     loop = asyncio.get_running_loop()
     deadline = loop.time() + timeout
+    next_wake = loop.time() + 10
     while True:
+        if rewake and loop.time() >= next_wake:
+            # A TV that went to standby moments ago can miss the first wake packet.
+            rewake()
+            next_wake = loop.time() + 10
         try:
             _, w = await asyncio.wait_for(asyncio.open_connection(ip, 3001), 2)
             w.close()
@@ -144,14 +156,15 @@ async def online(ip, timeout):
             await asyncio.sleep(2)
 
 
-def wake(tvs):
+def wake(tvs, quiet=False):
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
     for tv in tvs:
         packet = b"\xff" * 6 + bytes.fromhex(tv["mac"].replace(":", "")) * 16
         for _ in range(3):
             sock.sendto(packet, ("255.255.255.255", 9))
-        print(f"{tv['name']}: wake packet sent")
+        if not quiet:
+            print(f"{tv['name']}: wake packet sent")
 
 
 async def main():
@@ -177,10 +190,11 @@ async def main():
     if not tvs:
         sys.exit("no matching TVs")
 
-    if args.cmd in ("on", "start"):
+    if args.cmd == "on":
         wake(tvs)
-        if args.cmd == "on":
-            return
+        return
+    if args.cmd == "start":
+        wake(tvs, quiet=True)
     if args.host is None:
         # The LAN address the TVs can reach us on.
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -190,7 +204,7 @@ async def main():
     async def one(tv):
         if args.cmd == "keepawake" and not await online(tv["ip"], 0):
             return tv["name"], None  # off or unreachable: nothing to keep awake
-        if args.cmd == "start" and not await online(tv["ip"], WAKE_WAIT):
+        if args.cmd == "start" and not await online(tv["ip"], WAKE_WAIT, lambda: wake([tv], quiet=True)):
             return tv["name"], "FAILED: didn't come online - turn it on with the remote, then press Start again"
         try:
             return tv["name"], await run(tv, args)

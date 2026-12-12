@@ -25,3 +25,6 @@ apply*.log
 
 # Python bytecode
 __pycache__/
+
+# Local notes for the venue network manager
+venue-network-devices.md
