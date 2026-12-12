@@ -157,3 +157,10 @@ variable "adguard_admin_user" {
   type        = string
   default     = "admin"
 }
+
+variable "tv_control_pin" {
+  description = "PIN for the TV control page; a random 6-digit one is used when unset"
+  type        = string
+  default     = null
+  sensitive   = true
+}

@@ -17,7 +17,7 @@ locals {
     tvctl_b64        = filebase64("${path.module}/scripts/tvctl.py")
     control_html_b64 = filebase64("${path.module}/templates/tv-control.html")
     control_api_b64  = filebase64("${path.module}/scripts/tv_control_api.py")
-    tv_pin           = random_password.tv_pin.result
+    tv_pin           = coalesce(var.tv_control_pin, random_password.tv_pin.result)
   })
 
   # Every guest and app gets a <name>.<domain> record.

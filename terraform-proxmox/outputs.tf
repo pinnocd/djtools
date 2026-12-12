@@ -44,6 +44,6 @@ output "ssh_commands" {
 
 output "tv_control" {
   description = "TV control page and its PIN"
-  value       = { url = "http://<mediamtx LAN IP>/tv/control/", pin = random_password.tv_pin.result }
+  value       = { url = "http://<mediamtx LAN IP>/tv/control/", pin = coalesce(var.tv_control_pin, random_password.tv_pin.result) }
   sensitive   = true
 }

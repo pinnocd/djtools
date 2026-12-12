@@ -15,3 +15,6 @@ trinity_admin_key         = "change-me"
 #   mediamtx = "192.168.0.103"
 #   adguard  = "192.168.0.104"
 # }
+
+# TV control page PIN (optional; a random one is generated if unset)
+# tv_control_pin = "123456"
